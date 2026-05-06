@@ -1,0 +1,128 @@
+# =============================================================================
+# Veriphone Phone Verification Provider Definition
+# =============================================================================
+# Global phone number validation service
+# API Documentation: https://veriphone.io/docs/v2
+# =============================================================================
+
+code: veriphone
+name: Veriphone Phone Verification
+category: phone
+description: Global phone number validation service - validates format, type, carrier, and country
+documentationUrl: https://veriphone.io/docs/v2
+
+# API Configuration
+apiConfig:
+  baseUrl: https://api.veriphone.io
+  auth:
+    type: api_key
+    location: query
+    keyName: key
+  timeout: 30000
+  retry:
+    maxAttempts: 3
+    delayMs: 1000
+    backoffMultiplier: 2
+
+# Credential Schema (for BYOK configuration)
+credentialSchema:
+  required:
+    - api_key
+  properties:
+    api_key:
+      type: password
+      label: API Key
+      secret: true
+      description: Veriphone API key from veriphone.io
+
+# Check Types (endpoints/operations)
+checkTypes:
+  # Phone Verification
+  - code: phone_verify
+    name: Phone Number Verification
+    description: Validates phone number format, type, carrier, and country
+    endpointConfig:
+      method: GET
+      path: /v2/verify
+      queryTemplate:
+        phone: "{{phone}}"
+        default_country: "{{default_country}}"
+      fieldMappings:
+        - source: phone_valid
+          target: phoneValid
+        - source: phone_type
+          target: phoneType
+        - source: country
+          target: country
+        - source: country_code
+          target: countryCode
+        - source: country_prefix
+          target: countryPrefix
+        - source: carrier
+          target: carrier
+        - source: e164
+          target: e164
+        - source: international_number
+          target: internationalNumber
+        - source: local_number
+          target: localNumber
+    inputFields:
+      - name: phone
+        label: Phone Number
+        type: text
+        required: true
+        placeholder: "+966508665562"
+        helpText: Phone number in any format (will be normalized)
+      - name: default_country
+        label: Default Country
+        type: text
+        required: false
+        placeholder: "SA"
+        helpText: ISO 3166-1 alpha-2 country code (e.g., SA, US, UK)
+    ruleFields:
+      - path: phoneValid
+        label: Is Valid
+        type: boolean
+        description: "true if phone number is valid"
+      - path: phoneType
+        label: Phone Type
+        type: string
+        description: "mobile, landline, voip, etc."
+      - path: country
+        label: Country Name
+        type: string
+        description: "Full country name (e.g., Saudi Arabia)"
+      - path: countryCode
+        label: Country Code
+        type: string
+        description: "ISO 3166-1 alpha-2 (e.g., SA)"
+      - path: countryPrefix
+        label: Country Prefix
+        type: string
+        description: "International dialing code (e.g., 966)"
+      - path: carrier
+        label: Carrier
+        type: string
+        description: "Mobile carrier name (e.g., STC, Mobily)"
+      - path: e164
+        label: E.164 Format
+        type: string
+        description: "Normalized E.164 format (e.g., +966508665562)"
+      - path: internationalNumber
+        label: International Format
+        type: string
+        description: "Formatted international number"
+      - path: localNumber
+        label: Local Format
+        type: string
+        description: "Local number format"
+    sampleResponse:
+      phone_valid: true
+      phone_type: "mobile"
+      country: "Saudi Arabia"
+      country_code: "SA"
+      country_prefix: "966"
+      carrier: "STC"
+      e164: "+966508665562"
+      international_number: "+966 50 866 5562"
+      local_number: "050 866 5562"

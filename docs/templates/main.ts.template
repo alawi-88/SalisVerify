@@ -1,0 +1,123 @@
+/**
+ * Golden main.ts Template for NestJS Services
+ *
+ * This template provides a production-ready service bootstrap with:
+ * - Async database connection with retry logic (via ensureConnected)
+ * - Global exception filter for consistent error responses
+ * - Response interceptor for consistent API response format
+ * - Graceful shutdown handlers (SIGTERM/SIGINT)
+ * - Startup timing logs
+ *
+ * Usage:
+ * 1. Copy this template to your service's src/main.ts
+ * 2. Replace YourModule with your actual module
+ * 3. Replace YourServiceName with your service name
+ * 4. Replace YOUR_SERVICE_PORT with the correct env var
+ *
+ * @see https://docs.nestjs.com/first-steps
+ */
+import { NestFactory } from '@nestjs/core';
+import { Logger, ValidationPipe } from '@nestjs/common';
+import { ensureConnected, disconnect } from '@salis/database';
+import { GlobalExceptionFilter, ResponseTransformInterceptor } from '@salis/shared';
+// TODO: Import your module
+import { YourModule } from './your.module';
+
+async function bootstrap() {
+  const logger = new Logger('YourServiceName');
+  const startTime = Date.now();
+
+  // =========================================================================
+  // Step 1: Wait for database to be ready BEFORE creating the app
+  // =========================================================================
+  // This prevents race conditions where the service starts accepting requests
+  // before the database connection is established.
+  logger.log('Connecting to database...');
+  try {
+    await ensureConnected();
+    logger.log('Database connected');
+  } catch (error) {
+    logger.error('Database connection failed. Exiting.', error);
+    process.exit(1);
+  }
+
+  // =========================================================================
+  // Step 2: Create NestJS application
+  // =========================================================================
+  const app = await NestFactory.create(YourModule, {
+    // Optionally disable default body parser for file upload proxies
+    // bodyParser: false,
+  });
+
+  // =========================================================================
+  // Step 3: Global configuration
+  // =========================================================================
+
+  // Validation pipe - auto-validates incoming DTOs
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,           // Strip unknown properties
+      transform: true,           // Auto-transform payloads to DTO types
+      forbidNonWhitelisted: true, // Throw error on unknown properties
+    }),
+  );
+
+  // Exception filter - consistent error response format
+  app.useGlobalFilters(new GlobalExceptionFilter());
+
+  // Response interceptor - wrap all responses in ApiResponse format
+  app.useGlobalInterceptors(new ResponseTransformInterceptor());
+
+  // CORS - configure as needed for your environment
+  app.enableCors({
+    origin: process.env.CORS_ORIGINS?.split(',') || '*',
+    credentials: true,
+  });
+
+  // API prefix - all routes will be prefixed with /api/v1
+  app.setGlobalPrefix('api/v1');
+
+  // =========================================================================
+  // Step 4: Graceful shutdown handlers
+  // =========================================================================
+  // These handlers ensure clean shutdown when the process receives SIGTERM
+  // (from Docker/K8s) or SIGINT (from Ctrl+C).
+
+  const gracefulShutdown = async (signal: string) => {
+    logger.log(`Received ${signal}. Initiating graceful shutdown...`);
+
+    try {
+      // Stop accepting new requests
+      await app.close();
+      logger.log('HTTP server closed');
+
+      // Disconnect database
+      await disconnect();
+      logger.log('Database disconnected');
+
+      logger.log('Shutdown complete. Goodbye!');
+      process.exit(0);
+    } catch (error) {
+      logger.error('Error during shutdown:', error);
+      process.exit(1);
+    }
+  };
+
+  process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+  process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+
+  // =========================================================================
+  // Step 5: Start listening
+  // =========================================================================
+  const port = process.env.YOUR_SERVICE_PORT || 3000;
+  await app.listen(port);
+
+  const startupTime = ((Date.now() - startTime) / 1000).toFixed(2);
+  logger.log(`YourServiceName running on port ${port} (started in ${startupTime}s)`);
+}
+
+// Bootstrap with error handling
+bootstrap().catch((error) => {
+  console.error('Failed to start service:', error);
+  process.exit(1);
+});

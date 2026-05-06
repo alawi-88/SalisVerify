@@ -1,0 +1,30 @@
+<svg viewBox="0 0 200 60" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="iconGradient1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#7c3aed"/>
+      <stop offset="100%" style="stop-color:#9333ea"/>
+    </linearGradient>
+    <linearGradient id="iconGradient2" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#8b5cf6"/>
+      <stop offset="100%" style="stop-color:#a855f7"/>
+    </linearGradient>
+  </defs>
+
+  <!-- S Icon - Two interlocking shapes -->
+  <g transform="translate(5, 5)">
+    <!-- Top shape -->
+    <path d="M25 0 L45 0 L45 12 L25 25 L5 25 L5 12 Z" fill="url(#iconGradient1)"/>
+    <!-- Bottom shape -->
+    <path d="M5 25 L5 38 L25 50 L45 50 L45 38 L25 25 Z" fill="url(#iconGradient2)"/>
+  </g>
+
+  <!-- SALIS Text -->
+  <text x="60" y="42" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="300" letter-spacing="0.15em" fill="#e2e8f0">
+    SALIS
+  </text>
+
+  <!-- KYB Text -->
+  <text x="142" y="42" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="300" letter-spacing="0.15em" fill="#64748b">
+    KYB
+  </text>
+</svg>

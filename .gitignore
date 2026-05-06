@@ -1,0 +1,22 @@
+node_modules
+dist
+build
+.next
+out
+.env
+.env.local
+.env.*.local
+.idea
+.vscode
+*.swp
+.DS_Store
+logs
+*.log
+coverage
+.turbo
+*.tsbuildinfo
+.terraform
+*.tfstate
+*.tfstate.*
+.vercel
+# Staging deployment

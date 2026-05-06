@@ -1,0 +1,16 @@
+{
+  "buildCommand": "cd ../.. && npx turbo build --filter=@salis/customer-dashboard",
+  "installCommand": "cd ../.. && corepack enable && pnpm install --frozen-lockfile",
+  "framework": "nextjs",
+  "outputDirectory": ".next",
+  "rewrites": [
+    {
+      "source": "/api/v1/apply/:path*",
+      "destination": "/api/v1/apply/:path*"
+    },
+    {
+      "source": "/api/v1/f/:path*",
+      "destination": "/api/v1/f/:path*"
+    }
+  ]
+}

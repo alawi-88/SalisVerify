@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// We use raw SQL for multi-tenant schema isolation
+// This is a minimal schema just to generate the Prisma client
+model Tenant {
+  id        String   @id @default(uuid())
+  slug      String   @unique
+  name      String
+  status    String   @default("active")
+  plan      String   @default("starter")
+  settings  Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@map("tenants")
+}
+
+model ProviderCatalog {
+  id                  String   @id @default(uuid())
+  code                String   @unique
+  name                String
+  category            String
+  description         String?
+  logoUrl             String?  @map("logo_url")
+  isActive            Boolean  @default(true) @map("is_active")
+  supportedOperations Json     @default("[]") @map("supported_operations")
+  credentialSchema    Json     @default("{}") @map("credential_schema")
+  outputFields        Json     @default("[]") @map("output_fields")
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  @@map("provider_catalog")
+}
+
+// Platform admin users
+model AdminUser {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  name         String
+  role         String    @default("platform_admin")
+  mfaEnabled   Boolean   @default(false) @map("mfa_enabled")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  // Relations
+  createdSecrets  PlatformSecrets[] @relation("CreatedBy")
+  updatedSecrets  PlatformSecrets[] @relation("UpdatedBy")
+  auditEntries    PlatformSecretsAudit[]
+
+  @@map("admin_users")
+}
+
+// Platform-level secrets (API keys for Groq, Anthropic, etc.)
+model PlatformSecrets {
+  id             String    @id @default(uuid())
+  key            String    @unique
+  encryptedValue Bytes     @map("encrypted_value")
+  iv             Bytes
+  authTag        Bytes     @map("auth_tag")
+  description    String?
+  category       String    @default("api_key")
+  createdBy      String?   @map("created_by")
+  updatedBy      String?   @map("updated_by")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  // Relations
+  createdByUser  AdminUser? @relation("CreatedBy", fields: [createdBy], references: [id])
+  updatedByUser  AdminUser? @relation("UpdatedBy", fields: [updatedBy], references: [id])
+  auditEntries   PlatformSecretsAudit[]
+
+  @@map("platform_secrets")
+}
+
+// Audit log for secret operations
+model PlatformSecretsAudit {
+  id         String    @id @default(uuid())
+  secretId   String?   @map("secret_id")
+  secretKey  String    @map("secret_key")
+  action     String    // 'created', 'updated', 'deleted', 'accessed'
+  actorId    String?   @map("actor_id")
+  actorType  String    @default("admin") @map("actor_type")
+  ipAddress  String?   @map("ip_address")
+  userAgent  String?   @map("user_agent")
+  metadata   Json      @default("{}")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  // Relations
+  secret     PlatformSecrets? @relation(fields: [secretId], references: [id])
+  actor      AdminUser?       @relation(fields: [actorId], references: [id])
+
+  @@index([secretId])
+  @@index([createdAt(sort: Desc)])
+  @@map("platform_secrets_audit")
+}

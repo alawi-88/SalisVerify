@@ -1,0 +1,301 @@
+# =============================================================================
+# Wathiq Commercial Registry Provider Definition
+# =============================================================================
+# Saudi Arabia commercial registration verification via wathq.sa
+# API Documentation: https://developer.wathq.sa/docs
+# =============================================================================
+
+code: wathiq
+name: Wathiq Commercial Registry
+category: government
+description: Saudi Arabia commercial registration verification via wathq.sa
+documentationUrl: https://developer.wathq.sa/docs
+
+# API Configuration
+apiConfig:
+  baseUrl: https://api.wathq.sa/commercial-registration
+  auth:
+    type: api_key
+    location: header
+    keyName: apiKey
+  timeout: 30000
+  retry:
+    maxAttempts: 3
+    delayMs: 1000
+    backoffMultiplier: 2
+
+# Credential Schema (for BYOK configuration)
+credentialSchema:
+  required:
+    - api_key
+  properties:
+    api_key:
+      type: password
+      label: API Key
+      secret: true
+      description: Wathiq API key from developer.wathq.sa
+
+# Check Types (endpoints/operations)
+checkTypes:
+  # Basic CR Info
+  - code: info
+    name: CR Basic Info
+    description: Basic commercial registration lookup - company name, status, dates
+    endpointConfig:
+      method: GET
+      path: /info/{{id}}
+      queryTemplate:
+        language: "{{language}}"
+      fieldMappings:
+        - source: crNationalNumber
+          target: crNationalNumber
+        - source: name
+          target: companyName
+        - source: status.id
+          target: statusId
+        - source: status.name
+          target: statusName
+        - source: crNumber
+          target: crNumber
+    inputFields:
+      - name: id
+        label: CR National Number
+        type: text
+        required: true
+        placeholder: "7013995753"
+        helpText: 10-digit commercial registration national number
+      - name: language
+        label: Language
+        type: select
+        required: false
+        options:
+          - value: ar
+            label: Arabic
+          - value: en
+            label: English
+    ruleFields:
+      - path: crNationalNumber
+        label: CR National Number
+        type: string
+      - path: companyName
+        label: Company Name
+        type: string
+      - path: statusId
+        label: Status ID
+        type: string
+        description: "1 = Active"
+      - path: statusName
+        label: Status Name
+        type: string
+        description: "Active, Inactive, etc."
+      - path: crNumber
+        label: CR Number
+        type: string
+    sampleResponse:
+      crNationalNumber: "7013995753"
+      name: "nuqta insiyabiya Company For Information Technology"
+      status:
+        id: 1
+        name: "Active"
+
+  # Full Details
+  - code: fullinfo
+    name: CR Full Details
+    description: Full commercial registration with contact info, parties, capital
+    endpointConfig:
+      method: GET
+      path: /fullinfo/{{id}}
+      queryTemplate:
+        language: "{{language}}"
+      fieldMappings:
+        - source: crNationalNumber
+          target: crNationalNumber
+        - source: name
+          target: companyName
+        - source: crCapital
+          target: capital
+        - source: status.id
+          target: statusId
+        - source: status.name
+          target: statusName
+        - source: contactInfo.mobileNo
+          target: companyMobile
+        - source: contactInfo.phoneNo
+          target: companyPhone
+        - source: contactInfo.email
+          target: companyEmail
+        - source: parties
+          target: parties
+    inputFields:
+      - name: id
+        label: CR National Number
+        type: text
+        required: true
+        placeholder: "7013995753"
+      - name: language
+        label: Language
+        type: select
+        required: false
+        options:
+          - value: ar
+            label: Arabic
+          - value: en
+            label: English
+    ruleFields:
+      - path: crNationalNumber
+        label: CR National Number
+        type: string
+      - path: companyName
+        label: Company Name
+        type: string
+      - path: capital
+        label: Capital (SAR)
+        type: number
+      - path: statusId
+        label: Status ID
+        type: string
+      - path: statusName
+        label: Status Name
+        type: string
+      - path: companyMobile
+        label: Company Mobile
+        type: string
+      - path: companyPhone
+        label: Company Phone
+        type: string
+      - path: companyEmail
+        label: Company Email
+        type: string
+      - path: parties
+        label: Owners/Partners
+        type: array
+    sampleResponse:
+      crNationalNumber: "7013995753"
+      name: "nuqta insiyabiya Company For Information Technology"
+      crCapital: 500000
+      status:
+        id: 1
+        name: "Active"
+      contactInfo:
+        mobileNo: "00966542345666"
+        phoneNo: "0114115553"
+        email: "info@company.sa"
+      parties:
+        - name: "Owner 1"
+          identity:
+            id: "1092121571"
+
+  # Status Check
+  - code: status
+    name: CR Status
+    description: Check CR status and dates
+    endpointConfig:
+      method: GET
+      path: /status/{{id}}
+      queryTemplate:
+        language: "{{language}}"
+        includeDates: "{{includeDates}}"
+      fieldMappings:
+        - source: id
+          target: statusId
+        - source: name
+          target: statusName
+    inputFields:
+      - name: id
+        label: CR National Number
+        type: text
+        required: true
+        placeholder: "7013995753"
+      - name: language
+        label: Language
+        type: select
+        required: false
+        options:
+          - value: ar
+            label: Arabic
+          - value: en
+            label: English
+      - name: includeDates
+        label: Include Dates
+        type: checkbox
+        required: false
+    ruleFields:
+      - path: statusId
+        label: Status ID
+        type: string
+      - path: statusName
+        label: Status Name
+        type: string
+
+  # Owners/Partners
+  - code: owners
+    name: CR Owners/Partners
+    description: Get owners and shareholders of a CR
+    endpointConfig:
+      method: GET
+      path: /owners/{{id}}
+      queryTemplate:
+        language: "{{language}}"
+      fieldMappings:
+        - source: "[]"
+          target: owners
+    inputFields:
+      - name: id
+        label: CR National Number
+        type: text
+        required: true
+        placeholder: "7013995753"
+      - name: language
+        label: Language
+        type: select
+        required: false
+        options:
+          - value: ar
+            label: Arabic
+          - value: en
+            label: English
+    ruleFields:
+      - path: owners
+        label: Owners List
+        type: array
+      - path: owners[].name
+        label: Owner Name
+        type: string
+      - path: owners[].identity.id
+        label: Owner ID
+        type: string
+
+  # Managers/Directors
+  - code: managers
+    name: CR Managers/Directors
+    description: Get managers and directors of a CR
+    endpointConfig:
+      method: GET
+      path: /managers/{{id}}
+      queryTemplate:
+        language: "{{language}}"
+      fieldMappings:
+        - source: "[]"
+          target: managers
+    inputFields:
+      - name: id
+        label: CR National Number
+        type: text
+        required: true
+        placeholder: "7013995753"
+      - name: language
+        label: Language
+        type: select
+        required: false
+        options:
+          - value: ar
+            label: Arabic
+          - value: en
+            label: English
+    ruleFields:
+      - path: managers
+        label: Managers List
+        type: array
+      - path: managers[].name
+        label: Manager Name
+        type: string
